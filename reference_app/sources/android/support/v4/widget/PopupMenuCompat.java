@@ -1,0 +1,37 @@
+package android.support.v4.widget;
+
+import android.os.Build;
+import android.view.View;
+
+public final class PopupMenuCompat {
+    static final PopupMenuImpl IMPL = (Build.VERSION.SDK_INT >= 19 ? new KitKatPopupMenuImpl() : new BasePopupMenuImpl());
+
+    static class BasePopupMenuImpl implements PopupMenuImpl {
+        BasePopupMenuImpl() {
+        }
+
+        public View.OnTouchListener getDragToOpenListener(Object obj) {
+            return null;
+        }
+    }
+
+    static class KitKatPopupMenuImpl extends BasePopupMenuImpl {
+        KitKatPopupMenuImpl() {
+        }
+
+        public View.OnTouchListener getDragToOpenListener(Object obj) {
+            return PopupMenuCompatKitKat.getDragToOpenListener(obj);
+        }
+    }
+
+    interface PopupMenuImpl {
+        View.OnTouchListener getDragToOpenListener(Object obj);
+    }
+
+    private PopupMenuCompat() {
+    }
+
+    public static View.OnTouchListener getDragToOpenListener(Object obj) {
+        return IMPL.getDragToOpenListener(obj);
+    }
+}

@@ -1,0 +1,19 @@
+package br.com.rory.electro.c.a;
+
+import br.com.rory.electro.c.a.d;
+import com.rory.electro.p000native.NativeLoader;
+import java.util.function.Predicate;
+
+final /* synthetic */ class e implements Predicate {
+    private final d.a a;
+
+    static {
+        NativeLoader.classesInit0(169);
+    }
+
+    e(d.a aVar) {
+        this.a = aVar;
+    }
+
+    public native boolean test(Object obj);
+}

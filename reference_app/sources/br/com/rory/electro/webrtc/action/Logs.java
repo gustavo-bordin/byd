@@ -1,0 +1,21 @@
+package br.com.rory.electro.webrtc.action;
+
+import android.content.Context;
+import br.com.rory.electro.k.a.d;
+import com.rory.electro.p000native.NativeLoader;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public class Logs implements Action {
+    private static final String TAG = "Logs";
+
+    static {
+        NativeLoader.classesInit0(185);
+    }
+
+    private native String getMainPropName();
+
+    private native void sendPartialResponse(d dVar, JSONArray jSONArray);
+
+    public native void execute(Context context, d dVar, JSONObject jSONObject);
+}

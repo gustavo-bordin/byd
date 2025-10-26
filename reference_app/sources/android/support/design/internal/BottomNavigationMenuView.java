@@ -1,0 +1,242 @@
+package android.support.design.internal;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.Resources;
+import android.os.Build;
+import android.support.annotation.Nullable;
+import android.support.annotation.RestrictTo;
+import android.support.design.R;
+import android.support.v4.util.Pools;
+import android.support.v4.view.ViewCompat;
+import android.support.v7.view.menu.MenuBuilder;
+import android.support.v7.view.menu.MenuItemImpl;
+import android.support.v7.view.menu.MenuView;
+import android.util.AttributeSet;
+import android.view.View;
+import android.view.ViewGroup;
+
+@RestrictTo({RestrictTo.Scope.LIBRARY_GROUP})
+public class BottomNavigationMenuView extends ViewGroup implements MenuView {
+    private static final Pools.Pool<BottomNavigationItemView> sItemPool = new Pools.SynchronizedPool(5);
+    private int mActiveButton;
+    private final int mActiveItemMaxWidth;
+    private final BottomNavigationAnimationHelperBase mAnimationHelper;
+    private BottomNavigationItemView[] mButtons;
+    private final int mInactiveItemMaxWidth;
+    private final int mInactiveItemMinWidth;
+    private int mItemBackgroundRes;
+    private final int mItemHeight;
+    private ColorStateList mItemIconTint;
+    private ColorStateList mItemTextColor;
+    /* access modifiers changed from: private */
+    public MenuBuilder mMenu;
+    private final View.OnClickListener mOnClickListener;
+    /* access modifiers changed from: private */
+    public BottomNavigationPresenter mPresenter;
+    private boolean mShiftingMode;
+    private int[] mTempChildWidths;
+
+    public BottomNavigationMenuView(Context context) {
+        this(context, (AttributeSet) null);
+    }
+
+    public BottomNavigationMenuView(Context context, AttributeSet attributeSet) {
+        super(context, attributeSet);
+        this.mShiftingMode = true;
+        this.mActiveButton = 0;
+        Resources resources = getResources();
+        this.mInactiveItemMaxWidth = resources.getDimensionPixelSize(R.dimen.design_bottom_navigation_item_max_width);
+        this.mInactiveItemMinWidth = resources.getDimensionPixelSize(R.dimen.design_bottom_navigation_item_min_width);
+        this.mActiveItemMaxWidth = resources.getDimensionPixelSize(R.dimen.design_bottom_navigation_active_item_max_width);
+        this.mItemHeight = resources.getDimensionPixelSize(R.dimen.design_bottom_navigation_height);
+        this.mAnimationHelper = Build.VERSION.SDK_INT >= 14 ? new BottomNavigationAnimationHelperIcs() : new BottomNavigationAnimationHelperBase();
+        this.mOnClickListener = new View.OnClickListener() {
+            public void onClick(View view) {
+                BottomNavigationItemView bottomNavigationItemView = (BottomNavigationItemView) view;
+                int itemPosition = bottomNavigationItemView.getItemPosition();
+                if (!BottomNavigationMenuView.this.mMenu.performItemAction(bottomNavigationItemView.getItemData(), BottomNavigationMenuView.this.mPresenter, 0)) {
+                    BottomNavigationMenuView.this.activateNewButton(itemPosition);
+                }
+            }
+        };
+        this.mTempChildWidths = new int[5];
+    }
+
+    /* access modifiers changed from: private */
+    public void activateNewButton(int i) {
+        if (this.mActiveButton != i) {
+            this.mAnimationHelper.beginDelayedTransition(this);
+            this.mMenu.getItem(i).setChecked(true);
+            this.mActiveButton = i;
+        }
+    }
+
+    private BottomNavigationItemView getNewItem() {
+        BottomNavigationItemView acquire = sItemPool.acquire();
+        return acquire == null ? new BottomNavigationItemView(getContext()) : acquire;
+    }
+
+    public void buildMenuView() {
+        if (this.mButtons != null) {
+            for (BottomNavigationItemView release : this.mButtons) {
+                sItemPool.release(release);
+            }
+        }
+        removeAllViews();
+        if (this.mMenu.size() != 0) {
+            this.mButtons = new BottomNavigationItemView[this.mMenu.size()];
+            this.mShiftingMode = this.mMenu.size() > 3;
+            for (int i = 0; i < this.mMenu.size(); i++) {
+                this.mPresenter.setUpdateSuspended(true);
+                this.mMenu.getItem(i).setCheckable(true);
+                this.mPresenter.setUpdateSuspended(false);
+                BottomNavigationItemView newItem = getNewItem();
+                this.mButtons[i] = newItem;
+                newItem.setIconTintList(this.mItemIconTint);
+                newItem.setTextColor(this.mItemTextColor);
+                newItem.setItemBackground(this.mItemBackgroundRes);
+                newItem.setShiftingMode(this.mShiftingMode);
+                newItem.initialize((MenuItemImpl) this.mMenu.getItem(i), 0);
+                newItem.setItemPosition(i);
+                newItem.setOnClickListener(this.mOnClickListener);
+                addView(newItem);
+            }
+            this.mActiveButton = Math.min(this.mMenu.size() - 1, this.mActiveButton);
+            this.mMenu.getItem(this.mActiveButton).setChecked(true);
+        }
+    }
+
+    @Nullable
+    public ColorStateList getIconTintList() {
+        return this.mItemIconTint;
+    }
+
+    public int getItemBackgroundRes() {
+        return this.mItemBackgroundRes;
+    }
+
+    public ColorStateList getItemTextColor() {
+        return this.mItemTextColor;
+    }
+
+    public int getWindowAnimations() {
+        return 0;
+    }
+
+    public void initialize(MenuBuilder menuBuilder) {
+        this.mMenu = menuBuilder;
+    }
+
+    /* access modifiers changed from: protected */
+    public void onLayout(boolean z, int i, int i2, int i3, int i4) {
+        int childCount = getChildCount();
+        int i5 = i3 - i;
+        int i6 = i4 - i2;
+        int i7 = 0;
+        for (int i8 = 0; i8 < childCount; i8++) {
+            View childAt = getChildAt(i8);
+            if (childAt.getVisibility() != 8) {
+                if (ViewCompat.getLayoutDirection(this) == 1) {
+                    int i9 = i5 - i7;
+                    childAt.layout(i9 - childAt.getMeasuredWidth(), 0, i9, i6);
+                } else {
+                    childAt.layout(i7, 0, childAt.getMeasuredWidth() + i7, i6);
+                }
+                i7 += childAt.getMeasuredWidth();
+            }
+        }
+    }
+
+    /* access modifiers changed from: protected */
+    public void onMeasure(int i, int i2) {
+        int size = View.MeasureSpec.getSize(i);
+        int childCount = getChildCount();
+        int makeMeasureSpec = View.MeasureSpec.makeMeasureSpec(this.mItemHeight, 1073741824);
+        if (this.mShiftingMode) {
+            int i3 = childCount - 1;
+            int min = Math.min(size - (this.mInactiveItemMinWidth * i3), this.mActiveItemMaxWidth);
+            int i4 = size - min;
+            int min2 = Math.min(i4 / i3, this.mInactiveItemMaxWidth);
+            int i5 = i4 - (i3 * min2);
+            int i6 = 0;
+            while (i6 < childCount) {
+                this.mTempChildWidths[i6] = i6 == this.mActiveButton ? min : min2;
+                if (i5 > 0) {
+                    int[] iArr = this.mTempChildWidths;
+                    iArr[i6] = iArr[i6] + 1;
+                    i5--;
+                }
+                i6++;
+            }
+        } else {
+            int min3 = Math.min(size / (childCount == 0 ? 1 : childCount), this.mActiveItemMaxWidth);
+            int i7 = size - (min3 * childCount);
+            for (int i8 = 0; i8 < childCount; i8++) {
+                this.mTempChildWidths[i8] = min3;
+                if (i7 > 0) {
+                    int[] iArr2 = this.mTempChildWidths;
+                    iArr2[i8] = iArr2[i8] + 1;
+                    i7--;
+                }
+            }
+        }
+        int i9 = 0;
+        for (int i10 = 0; i10 < childCount; i10++) {
+            View childAt = getChildAt(i10);
+            if (childAt.getVisibility() != 8) {
+                childAt.measure(View.MeasureSpec.makeMeasureSpec(this.mTempChildWidths[i10], 1073741824), makeMeasureSpec);
+                childAt.getLayoutParams().width = childAt.getMeasuredWidth();
+                i9 += childAt.getMeasuredWidth();
+            }
+        }
+        setMeasuredDimension(ViewCompat.resolveSizeAndState(i9, View.MeasureSpec.makeMeasureSpec(i9, 1073741824), 0), ViewCompat.resolveSizeAndState(this.mItemHeight, makeMeasureSpec, 0));
+    }
+
+    public void setIconTintList(ColorStateList colorStateList) {
+        this.mItemIconTint = colorStateList;
+        if (this.mButtons != null) {
+            for (BottomNavigationItemView iconTintList : this.mButtons) {
+                iconTintList.setIconTintList(colorStateList);
+            }
+        }
+    }
+
+    public void setItemBackgroundRes(int i) {
+        this.mItemBackgroundRes = i;
+        if (this.mButtons != null) {
+            for (BottomNavigationItemView itemBackground : this.mButtons) {
+                itemBackground.setItemBackground(i);
+            }
+        }
+    }
+
+    public void setItemTextColor(ColorStateList colorStateList) {
+        this.mItemTextColor = colorStateList;
+        if (this.mButtons != null) {
+            for (BottomNavigationItemView textColor : this.mButtons) {
+                textColor.setTextColor(colorStateList);
+            }
+        }
+    }
+
+    public void setPresenter(BottomNavigationPresenter bottomNavigationPresenter) {
+        this.mPresenter = bottomNavigationPresenter;
+    }
+
+    public void updateMenuView() {
+        int size = this.mMenu.size();
+        if (size != this.mButtons.length) {
+            buildMenuView();
+            return;
+        }
+        for (int i = 0; i < size; i++) {
+            this.mPresenter.setUpdateSuspended(true);
+            if (this.mMenu.getItem(i).isChecked()) {
+                this.mActiveButton = i;
+            }
+            this.mButtons[i].initialize((MenuItemImpl) this.mMenu.getItem(i), 0);
+            this.mPresenter.setUpdateSuspended(false);
+        }
+    }
+}

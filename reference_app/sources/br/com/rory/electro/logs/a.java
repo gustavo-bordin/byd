@@ -1,0 +1,17 @@
+package br.com.rory.electro.logs;
+
+import com.rory.electro.p000native.NativeLoader;
+
+public class a {
+    static {
+        NativeLoader.classesInit0(402);
+    }
+
+    public static native void saveJson(int i, String str);
+
+    public native int getType();
+
+    public native void save();
+
+    public native String toJSON();
+}

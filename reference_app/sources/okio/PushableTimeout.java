@@ -1,0 +1,41 @@
+package okio;
+
+import java.util.concurrent.TimeUnit;
+
+final class PushableTimeout extends Timeout {
+    private long originalDeadlineNanoTime;
+    private boolean originalHasDeadline;
+    private long originalTimeoutNanos;
+    private Timeout pushed;
+
+    PushableTimeout() {
+    }
+
+    /* access modifiers changed from: package-private */
+    public void pop() {
+        this.pushed.timeout(this.originalTimeoutNanos, TimeUnit.NANOSECONDS);
+        if (this.originalHasDeadline) {
+            this.pushed.deadlineNanoTime(this.originalDeadlineNanoTime);
+        } else {
+            this.pushed.clearDeadline();
+        }
+    }
+
+    /* access modifiers changed from: package-private */
+    public void push(Timeout timeout) {
+        long deadlineNanoTime;
+        this.pushed = timeout;
+        this.originalHasDeadline = timeout.hasDeadline();
+        this.originalDeadlineNanoTime = this.originalHasDeadline ? timeout.deadlineNanoTime() : -1;
+        this.originalTimeoutNanos = timeout.timeoutNanos();
+        timeout.timeout(minTimeout(this.originalTimeoutNanos, timeoutNanos()), TimeUnit.NANOSECONDS);
+        if (this.originalHasDeadline && hasDeadline()) {
+            deadlineNanoTime = Math.min(deadlineNanoTime(), this.originalDeadlineNanoTime);
+        } else if (hasDeadline()) {
+            deadlineNanoTime = deadlineNanoTime();
+        } else {
+            return;
+        }
+        timeout.deadlineNanoTime(deadlineNanoTime);
+    }
+}
